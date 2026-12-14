@@ -20,6 +20,7 @@
                     },
                     gridTemplateColumns: {
                         '18': 'repeat(18, minmax(0, 1fr))',
+                        '19': '2rem repeat(18, minmax(0, 1fr))',
                     }
                 }
             }
@@ -90,14 +91,18 @@
                 <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3">
                     
                     <!-- Selector de Modo (Interruptor) -->
-                    <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200" role="group" aria-label="Modo de juego">
+                    <div class="bg-slate-100 p-1 rounded-xl flex flex-wrap items-center border border-slate-200 gap-1" role="group" aria-label="Modo de juego">
                         <button id="btn-mode-symbol" onclick="setMode('symbol')" 
-                            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-indigo-700 shadow-sm">
+                            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-indigo-700 shadow-sm cursor-pointer">
                             Solo Símbolos
                         </button>
                         <button id="btn-mode-name" onclick="setMode('name')" 
-                            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900">
+                            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer">
                             Solo Nombres
+                        </button>
+                        <button id="btn-mode-map" onclick="setMode('map')" 
+                            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer">
+                            Mapa Selección (Símbolo + Nombre)
                         </button>
                     </div>
 
@@ -105,7 +110,7 @@
                     <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-xl">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span class="text-xs sm:text-sm font-semibold text-emerald-800">
-                            Aciertos: <span id="score-count" class="font-bold">0</span> / 118
+                            Aciertos: <span id="score-count" class="font-bold">0</span> / <span id="score-total" class="font-bold">118</span>
                         </span>
                     </div>
 
@@ -146,27 +151,35 @@
 
         <!-- Contenedor de la Tabla Periódica (con scroll horizontal en pantallas pequeñas) -->
         <section class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto custom-scrollbar">
-            <div class="min-w-[1024px] select-none">
-                <!-- Cuadrícula Principal (18 columnas x 7 filas) -->
-                <div id="periodic-grid-main" class="grid grid-cols-18 gap-1.5 mb-5">
+            <div class="min-w-[1060px] select-none">
+                <!-- Encabezados de Grupos (1 al 18) -->
+                <div id="group-headers" class="grid grid-cols-19 gap-1.5 mb-2">
+                    <div></div>
+                    <!-- Generados por JS -->
+                </div>
+
+                <!-- Cuadrícula Principal (Columna de Periodos + 18 columnas x 7 filas) -->
+                <div id="periodic-grid-main" class="grid grid-cols-19 gap-1.5 mb-5">
                     <!-- Celdas generadas por JS -->
                 </div>
 
-                <!-- Cuadrícula Inferior: Lantánidos y Actínidos -->
-                <div class="grid grid-cols-18 gap-1.5">
-                    <!-- Espacio vacío a la izquierda (2 columnas) + etiqueta -->
+                <!-- Cuadrícula Inferior: Lantánidos y Actínidos (se oculta en modo Mapa Selección) -->
+                <div id="f-block-container" class="grid grid-cols-19 gap-1.5">
+                    <!-- Espacio vacío a la izquierda (1 col periodo + 2 cols) + etiqueta -->
+                    <div></div>
                     <div class="col-span-2 flex items-center justify-end pr-3 text-xs font-semibold text-slate-400">
                         Lantánidos
                     </div>
-                    <div id="periodic-grid-lanthanides" class="col-span-15 grid grid-cols-15 gap-1.5" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
+                    <div id="periodic-grid-lanthanides" class="col-span-15 grid gap-1.5" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
                         <!-- Lantánidos generados por JS -->
                     </div>
                     <div></div>
 
+                    <div></div>
                     <div class="col-span-2 flex items-center justify-end pr-3 text-xs font-semibold text-slate-400">
                         Actínidos
                     </div>
-                    <div id="periodic-grid-actinides" class="col-span-15 grid grid-cols-15 gap-1.5" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
+                    <div id="periodic-grid-actinides" class="col-span-15 grid gap-1.5" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
                         <!-- Actínidos generados por JS -->
                     </div>
                     <div></div>
@@ -199,18 +212,23 @@
             </button>
 
             <!-- Etiqueta de Familia y Número Atómico -->
-            <div class="flex items-center gap-2 mb-4">
-                <span id="modal-atomic-number" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">
-                    Z = 1
-                </span>
-                <span id="modal-category-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold">
-                    No metal
+            <div class="flex items-center justify-between pr-8 mb-4">
+                <div class="flex items-center gap-2">
+                    <span id="modal-atomic-number" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">
+                        Z = 1
+                    </span>
+                    <span id="modal-category-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold">
+                        No metal
+                    </span>
+                </div>
+                <span id="modal-coords-badge" class="hidden px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    P1 • G1
                 </span>
             </div>
 
             <!-- Tarjeta Visual del Elemento -->
             <div class="flex flex-col items-center justify-center my-4">
-                <div id="modal-element-box" class="w-32 h-32 rounded-2xl flex flex-col items-center justify-center border-2 shadow-sm transition-colors px-2 text-center">
+                <div id="modal-element-box" class="w-36 h-32 rounded-2xl flex flex-col items-center justify-center border-2 shadow-sm transition-colors px-3 text-center">
                     <span id="modal-prompt-value" class="font-extrabold tracking-tight text-slate-900">
                         H
                     </span>
@@ -222,13 +240,34 @@
 
             <!-- Formulario de Respuesta -->
             <form id="quiz-form" onsubmit="handleAnswerSubmit(event)" class="mt-5 space-y-4">
-                <div>
+                <!-- Campo único (Modos Solo Símbolos / Solo Nombres) -->
+                <div id="single-input-group">
                     <label for="answer-input" id="answer-label" class="block text-sm font-semibold text-slate-700 mb-1.5">
                         Escribe el nombre del elemento:
                     </label>
                     <input type="text" id="answer-input" autocomplete="off" autocorrect="off" spellcheck="false"
                         placeholder="Ej. Hidrógeno"
                         class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 font-medium text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                </div>
+
+                <!-- Doble Campo (Modo Mapa Selección: Símbolo + Nombre) -->
+                <div id="dual-input-group" class="hidden space-y-3">
+                    <div>
+                        <label for="dual-symbol-input" class="block text-sm font-semibold text-slate-700 mb-1">
+                            Símbolo químico:
+                        </label>
+                        <input type="text" id="dual-symbol-input" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="3"
+                            placeholder="Ej. Fe, Au, Na..."
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-bold text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                    </div>
+                    <div>
+                        <label for="dual-name-input" class="block text-sm font-semibold text-slate-700 mb-1">
+                            Nombre del elemento:
+                        </label>
+                        <input type="text" id="dual-name-input" autocomplete="off" autocorrect="off" spellcheck="false"
+                            placeholder="Ej. Hierro, Oro, Sodio..."
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                    </div>
                 </div>
 
                 <!-- Área de Retroalimentación (Feedback) -->
@@ -344,7 +383,7 @@
             { z: 49, s: "In", n: "Indio", c: "post-transition", r: 5, col: 13 },
             { z: 50, s: "Sn", n: "Estaño", c: "post-transition", r: 5, col: 14 },
             { z: 51, s: "Sb", n: "Antimonio", c: "metalloid", r: 5, col: 15 },
-            { z: 52, s: "Te", n: "Telurio", c: "metalloid", r: 5, col: 16 },
+            { z: 52, s: "Te", n: "Telurio", c: "metalloid", r: 5, col: 16, alt: ["Teluro"] },
             { z: 53, s: "I", n: "Yodo", c: "halogen", r: 5, col: 17 },
             { z: 54, s: "Xe", n: "Xenón", c: "noble", r: 5, col: 18 },
             { z: 55, s: "Cs", n: "Cesio", c: "alkali", r: 6, col: 1 },
@@ -434,12 +473,27 @@
         };
 
         // Estado de la aplicación
-        let currentMode = 'symbol'; // 'symbol' (muestra símbolo, pide nombre) o 'name' (muestra nombre, pide símbolo)
+        let currentMode = 'symbol'; // 'symbol', 'name' o 'map'
         let solvedElements = {
             symbol: new Set(),
-            name: new Set()
+            name: new Set(),
+            map: new Set()
         };
         let activeElement = null;
+
+        /**
+         * Verifica si un elemento pertenece al subconjunto exacto de 60 elementos del Mapa Selección
+         */
+        function isElementInSelectedMap(el) {
+            if (!el) return false;
+            const { r, col } = el;
+            if (r === 1) return col === 1 || col === 18;
+            if (r === 2 || r === 3) return col === 1 || col === 2 || (col >= 13 && col <= 18);
+            if (r === 4) return col >= 1 && col <= 18;
+            if (r === 5 || r === 6) return col === 1 || col === 2 || (col >= 10 && col <= 18);
+            if (r === 7) return col === 1 || col === 2;
+            return false;
+        }
 
         /**
          * Normaliza cadenas de texto eliminando tildes/diacríticos y convirtiendo a minúsculas
@@ -457,9 +511,40 @@
          */
         function initApp() {
             loadProgress();
+            renderGroupHeaders();
             renderLegend();
             renderPeriodicTable();
             updateScoreUI();
+        }
+
+        /**
+         * Renderiza la leyenda superior con las familias químicas
+         */
+        function renderLegend() {
+            const container = document.getElementById('legend-container');
+            if (!container) return;
+            container.innerHTML = Object.values(CATEGORIES).map(cat => `
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full ${cat.dot} border ${cat.border}"></span>
+                    <span>${cat.label}</span>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * Renderiza los números de Grupo (1 al 18) en la parte superior de la tabla
+         */
+        function renderGroupHeaders() {
+            const container = document.getElementById('group-headers');
+            let html = '<div></div>';
+            for (let g = 1; g <= 18; g++) {
+                html += `
+                    <div class="h-7 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-xs font-bold text-slate-600">
+                        ${g}
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
         }
 
         /**
@@ -469,7 +554,8 @@
             try {
                 const data = {
                     symbol: Array.from(solvedElements.symbol),
-                    name: Array.from(solvedElements.name)
+                    name: Array.from(solvedElements.name),
+                    map: Array.from(solvedElements.map)
                 };
                 localStorage.setItem('periodic_table_progress_es', JSON.stringify(data));
             } catch (e) {
@@ -484,6 +570,7 @@
                     const parsed = JSON.parse(saved);
                     if (Array.isArray(parsed.symbol)) solvedElements.symbol = new Set(parsed.symbol);
                     if (Array.isArray(parsed.name)) solvedElements.name = new Set(parsed.name);
+                    if (Array.isArray(parsed.map)) solvedElements.map = new Set(parsed.map);
                 }
             } catch (e) {
                 // Ignorar si no hay datos válidos
@@ -491,35 +578,21 @@
         }
 
         /**
-         * Renderiza la leyenda superior de familias químicas
-         */
-        function renderLegend() {
-            const container = document.getElementById('legend-container');
-            container.innerHTML = Object.values(CATEGORIES).map(cat => `
-                <div class="flex items-center gap-1.5">
-                    <span class="w-3 h-3 rounded-full ${cat.dot} inline-block"></span>
-                    <span>${cat.label}</span>
-                </div>
-            `).join('');
-        }
-
-        /**
-         * Cambia entre modo 'Solo Símbolos' y 'Solo Nombres'
+         * Cambia entre modo 'Solo Símbolos', 'Solo Nombres' y 'Mapa Selección'
          */
         function setMode(mode) {
             if (currentMode === mode) return;
             currentMode = mode;
 
-            const btnSymbol = document.getElementById('btn-mode-symbol');
-            const btnName = document.getElementById('btn-mode-name');
-
-            if (mode === 'symbol') {
-                btnSymbol.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-indigo-700 shadow-sm";
-                btnName.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900";
-            } else {
-                btnName.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-indigo-700 shadow-sm";
-                btnSymbol.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900";
-            }
+            const modes = ['symbol', 'name', 'map'];
+            modes.forEach(m => {
+                const btn = document.getElementById(`btn-mode-${m}`);
+                if (m === mode) {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-indigo-700 shadow-sm cursor-pointer";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer";
+                }
+            });
 
             renderPeriodicTable();
             updateScoreUI();
@@ -532,44 +605,81 @@
             const mainGrid = document.getElementById('periodic-grid-main');
             const lanthGrid = document.getElementById('periodic-grid-lanthanides');
             const actinGrid = document.getElementById('periodic-grid-actinides');
+            const fBlockContainer = document.getElementById('f-block-container');
 
             mainGrid.innerHTML = '';
             lanthGrid.innerHTML = '';
             actinGrid.innerHTML = '';
 
-            // 1. Renderizar tabla principal (7 filas x 18 columnas)
+            const isMapMode = currentMode === 'map';
+
+            // Ocultar Lantánidos y Actínidos inferiores en modo Mapa Selección
+            if (isMapMode) {
+                fBlockContainer.classList.add('hidden');
+            } else {
+                fBlockContainer.classList.remove('hidden');
+            }
+
+            // 1. Renderizar tabla principal (7 filas x [1 col periodo + 18 columnas])
             for (let r = 1; r <= 7; r++) {
+                // Indicador lateral del Periodo (1 al 7)
+                const periodCell = document.createElement('div');
+                periodCell.className = 'h-14 sm:h-16 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-xs font-bold text-slate-600';
+                periodCell.textContent = r;
+                mainGrid.appendChild(periodCell);
+
                 for (let c = 1; c <= 18; c++) {
-                    // Marcadores visuales de Lantánidos (57-71) y Actínidos (89-103)
+                    // En modo tabla completa mostrar marcadores 57-71 y 89-103; en modo mapa dejar hueco vacío
                     if (r === 6 && c === 3) {
-                        mainGrid.appendChild(createPlaceholderCell('57-71', 'Lantánidos', 'bg-pink-50/60 border-pink-200 text-pink-700'));
+                        if (isMapMode) {
+                            mainGrid.appendChild(createEmptySpacer());
+                        } else {
+                            mainGrid.appendChild(createPlaceholderCell('57-71', 'Lantánidos', 'bg-pink-50/60 border-pink-200 text-pink-700'));
+                        }
                         continue;
                     }
                     if (r === 7 && c === 3) {
-                        mainGrid.appendChild(createPlaceholderCell('89-103', 'Actínidos', 'bg-fuchsia-50/60 border-fuchsia-200 text-fuchsia-700'));
+                        if (isMapMode) {
+                            mainGrid.appendChild(createEmptySpacer());
+                        } else {
+                            mainGrid.appendChild(createPlaceholderCell('89-103', 'Actínidos', 'bg-fuchsia-50/60 border-fuchsia-200 text-fuchsia-700'));
+                        }
                         continue;
                     }
 
                     const el = ELEMENTS.find(e => e.r === r && e.col === c);
                     if (el) {
-                        mainGrid.appendChild(createElementCell(el));
+                        if (isMapMode && !isElementInSelectedMap(el)) {
+                            // Casilla fuera del mapa de 60 elementos: hueco vacío sin interacción
+                            mainGrid.appendChild(createEmptySpacer());
+                        } else {
+                            mainGrid.appendChild(createElementCell(el));
+                        }
                     } else {
-                        const empty = document.createElement('div');
-                        empty.className = 'h-14 sm:h-16';
-                        mainGrid.appendChild(empty);
+                        mainGrid.appendChild(createEmptySpacer());
                     }
                 }
             }
 
-            // 2. Renderizar Lantánidos (57 al 71)
-            ELEMENTS.filter(e => e.z >= 57 && e.z <= 71).forEach(el => {
-                lanthGrid.appendChild(createElementCell(el));
-            });
+            // 2. Renderizar Lantánidos y Actínidos solo si no estamos en modo Mapa Selección
+            if (!isMapMode) {
+                ELEMENTS.filter(e => e.z >= 57 && e.z <= 71).forEach(el => {
+                    lanthGrid.appendChild(createElementCell(el));
+                });
 
-            // 3. Renderizar Actínidos (89 al 103)
-            ELEMENTS.filter(e => e.z >= 89 && e.z <= 103).forEach(el => {
-                actinGrid.appendChild(createElementCell(el));
-            });
+                ELEMENTS.filter(e => e.z >= 89 && e.z <= 103).forEach(el => {
+                    actinGrid.appendChild(createElementCell(el));
+                });
+            }
+        }
+
+        /**
+         * Crea un espacio vacío que mantiene la silueta exacta de la tabla periódica
+         */
+        function createEmptySpacer() {
+            const empty = document.createElement('div');
+            empty.className = 'h-14 sm:h-16';
+            return empty;
         }
 
         /**
@@ -591,13 +701,41 @@
         function createElementCell(el) {
             const cat = CATEGORIES[el.c];
             const isSolved = solvedElements[currentMode].has(el.z);
+            const isMapMode = currentMode === 'map';
 
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.onclick = () => openElementModal(el);
-            btn.setAttribute('aria-label', `Elemento ${el.z}`);
+            btn.setAttribute('aria-label', isMapMode ? `Periodo ${el.r}, Grupo ${el.col}` : `Elemento ${el.z}`);
 
-            // Estilos base según familia o estado completado
+            // Estilo visual para el modo Mapa Selección (casillas en blanco como en el diagrama)
+            if (isMapMode) {
+                if (isSolved) {
+                    btn.className = `group relative h-14 sm:h-16 rounded-xl border-2 border-emerald-500 bg-emerald-50/95 text-emerald-950 p-1 flex flex-col justify-between transition-all duration-150 hover:scale-105 hover:shadow-md hover:z-10 cursor-pointer`;
+                    btn.innerHTML = `
+                        <div class="w-full flex items-center justify-between px-0.5">
+                            <span class="text-[9px] font-semibold text-emerald-700">${el.z}</span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="w-full flex-grow flex flex-col items-center justify-center text-center leading-tight overflow-hidden">
+                            <span class="text-xs sm:text-sm font-extrabold tracking-tight text-emerald-950">${el.s}</span>
+                            <span class="text-[8px] sm:text-[9px] font-semibold text-emerald-800 truncate w-full px-0.5">${el.n}</span>
+                        </div>
+                    `;
+                } else {
+                    btn.className = `group relative h-14 sm:h-16 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-500 hover:bg-indigo-50/40 text-slate-400 p-1 flex flex-col items-center justify-center transition-all duration-150 hover:scale-105 hover:shadow-md hover:z-10 cursor-pointer`;
+                    btn.innerHTML = `
+                        <span class="text-[10px] font-semibold text-slate-300 group-hover:text-indigo-500 transition-colors">?</span>
+                    `;
+                }
+                return btn;
+            }
+
+            // Estilos base según familia o estado completado para modos Solo Símbolos y Solo Nombres
             if (isSolved) {
                 btn.className = `group relative h-14 sm:h-16 rounded-xl border-2 border-emerald-500 bg-emerald-50/90 text-emerald-950 p-1 flex flex-col justify-between transition-all duration-150 hover:scale-105 hover:shadow-md hover:z-10 cursor-pointer`;
             } else {
@@ -637,7 +775,9 @@
          */
         function updateScoreUI() {
             const count = solvedElements[currentMode].size;
+            const total = currentMode === 'map' ? 60 : 118;
             document.getElementById('score-count').textContent = count;
+            document.getElementById('score-total').textContent = total;
         }
 
         /**
@@ -647,39 +787,83 @@
             activeElement = el;
             const cat = CATEGORIES[el.c];
             const isAlreadySolved = solvedElements[currentMode].has(el.z);
+            const isMapMode = currentMode === 'map';
 
             // Actualizar cabecera del modal
-            document.getElementById('modal-atomic-number').textContent = `N.º Atómico: ${el.z}`;
+            const atomicBadge = document.getElementById('modal-atomic-number');
             const badge = document.getElementById('modal-category-badge');
-            badge.textContent = cat.label;
-            badge.className = `px-2.5 py-0.5 rounded-lg text-xs font-semibold ${cat.badge}`;
+            const coordsBadge = document.getElementById('modal-coords-badge');
+
+            if (isMapMode) {
+                atomicBadge.textContent = `Periodo ${el.r} • Grupo ${el.col}`;
+                badge.textContent = isAlreadySolved ? cat.label : 'Casilla oculta';
+                badge.className = isAlreadySolved
+                    ? `px-2.5 py-0.5 rounded-lg text-xs font-semibold ${cat.badge}`
+                    : 'px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+                coordsBadge.classList.remove('hidden');
+                coordsBadge.textContent = `Z = ${el.z}`;
+            } else {
+                atomicBadge.textContent = `N.º Atómico: ${el.z}`;
+                badge.textContent = cat.label;
+                badge.className = `px-2.5 py-0.5 rounded-lg text-xs font-semibold ${cat.badge}`;
+                coordsBadge.classList.add('hidden');
+            }
 
             // Actualizar tarjeta central del elemento
             const box = document.getElementById('modal-element-box');
-            box.className = `w-36 h-32 rounded-2xl flex flex-col items-center justify-center border-2 shadow-sm transition-colors px-3 text-center ${cat.bg} ${cat.border}`;
-
             const promptVal = document.getElementById('modal-prompt-value');
             const promptSub = document.getElementById('modal-prompt-sub');
             const answerLabel = document.getElementById('answer-label');
-            const input = document.getElementById('answer-input');
 
-            if (currentMode === 'symbol') {
-                promptVal.textContent = el.s;
+            const singleGroup = document.getElementById('single-input-group');
+            const dualGroup = document.getElementById('dual-input-group');
+            const input = document.getElementById('answer-input');
+            const dualSymbolInput = document.getElementById('dual-symbol-input');
+            const dualNameInput = document.getElementById('dual-name-input');
+
+            if (isMapMode) {
+                singleGroup.classList.add('hidden');
+                dualGroup.classList.remove('hidden');
+
+                box.className = isAlreadySolved
+                    ? `w-36 h-32 rounded-2xl flex flex-col items-center justify-center border-2 shadow-sm transition-colors px-3 text-center ${cat.bg} ${cat.border}`
+                    : `w-36 h-32 rounded-2xl flex flex-col items-center justify-center border-2 border-dashed border-slate-300 bg-slate-50 shadow-sm transition-colors px-3 text-center`;
+
+                promptVal.textContent = isAlreadySolved ? el.s : "?";
                 promptVal.className = "text-4xl font-extrabold tracking-tight text-slate-900";
-                promptSub.textContent = "¿Cuál es su nombre?";
-                answerLabel.textContent = "Escribe el nombre en español:";
-                input.placeholder = "Ej. Oxígeno, Hierro, Oro...";
+                promptSub.textContent = isAlreadySolved ? el.n : `Periodo ${el.r}, Grupo ${el.col}`;
+
+                dualSymbolInput.value = '';
+                dualNameInput.value = '';
+                dualSymbolInput.disabled = false;
+                dualNameInput.disabled = false;
+                dualSymbolInput.className = "w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-bold text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all";
+                dualNameInput.className = "w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all";
             } else {
-                promptVal.textContent = el.n;
-                promptVal.className = "text-xl font-extrabold tracking-tight text-slate-900 leading-snug";
-                promptSub.textContent = "¿Cuál es su símbolo químico?";
-                answerLabel.textContent = "Escribe el símbolo químico:";
-                input.placeholder = "Ej. O, Fe, Au...";
+                singleGroup.classList.remove('hidden');
+                dualGroup.classList.add('hidden');
+
+                box.className = `w-36 h-32 rounded-2xl flex flex-col items-center justify-center border-2 shadow-sm transition-colors px-3 text-center ${cat.bg} ${cat.border}`;
+
+                if (currentMode === 'symbol') {
+                    promptVal.textContent = el.s;
+                    promptVal.className = "text-4xl font-extrabold tracking-tight text-slate-900";
+                    promptSub.textContent = "¿Cuál es su nombre?";
+                    answerLabel.textContent = "Escribe el nombre en español:";
+                    input.placeholder = "Ej. Oxígeno, Hierro, Oro...";
+                } else {
+                    promptVal.textContent = el.n;
+                    promptVal.className = "text-xl font-extrabold tracking-tight text-slate-900 leading-snug";
+                    promptSub.textContent = "¿Cuál es su símbolo químico?";
+                    answerLabel.textContent = "Escribe el símbolo químico:";
+                    input.placeholder = "Ej. O, Fe, Au...";
+                }
+
+                input.value = '';
+                input.disabled = false;
             }
 
-            // Reiniciar estado del formulario y feedback
-            input.value = '';
-            input.disabled = false;
+            // Reiniciar estado de feedback
             const feedback = document.getElementById('feedback-box');
             feedback.classList.add('hidden');
             feedback.innerHTML = '';
@@ -699,11 +883,17 @@
                 `;
             }
 
-            // Mostrar modal y enfocar input
+            // Mostrar modal y enfocar el primer campo activo
             const modal = document.getElementById('quiz-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            setTimeout(() => input.focus(), 50);
+            setTimeout(() => {
+                if (isMapMode) {
+                    dualSymbolInput.focus();
+                } else {
+                    input.focus();
+                }
+            }, 50);
         }
 
         /**
@@ -717,12 +907,141 @@
         }
 
         /**
-         * Verifica la respuesta ingresada por el usuario
+         * Verifica si un nombre ingresado coincide con el elemento (incluyendo variantes válidas)
+         */
+        function checkNameMatch(userRaw, el) {
+            const normalizedUser = normalizeText(userRaw);
+            const validNames = [normalizeText(el.n)];
+            if (el.alt) {
+                el.alt.forEach(a => validNames.push(normalizeText(a)));
+            }
+            return validNames.includes(normalizedUser);
+        }
+
+        /**
+         * Verifica la respuesta ingresada por el usuario según el modo activo
          */
         function handleAnswerSubmit(event) {
             event.preventDefault();
             if (!activeElement) return;
 
+            const feedback = document.getElementById('feedback-box');
+            const modalCard = document.getElementById('quiz-modal-card');
+            const isMapMode = currentMode === 'map';
+
+            if (isMapMode) {
+                const symInput = document.getElementById('dual-symbol-input');
+                const nameInput = document.getElementById('dual-name-input');
+                const symRaw = symInput.value.trim();
+                const nameRaw = nameInput.value.trim();
+
+                if (!symRaw) {
+                    symInput.focus();
+                    return;
+                }
+                if (!nameRaw) {
+                    nameInput.focus();
+                    return;
+                }
+
+                const isSymCorrect = symRaw.toLowerCase() === activeElement.s.toLowerCase();
+                const isNameCorrect = checkNameMatch(nameRaw, activeElement);
+
+                // Actualizar bordes visuales de cada campo individualmente
+                symInput.className = isSymCorrect
+                    ? "w-full px-4 py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/40 text-slate-900 font-bold text-base focus:outline-none transition-all"
+                    : "w-full px-4 py-2.5 rounded-xl border-2 border-rose-400 bg-rose-50/40 text-slate-900 font-bold text-base focus:outline-none focus:ring-2 focus:ring-rose-500 transition-all";
+
+                nameInput.className = isNameCorrect
+                    ? "w-full px-4 py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/40 text-slate-900 font-medium text-base focus:outline-none transition-all"
+                    : "w-full px-4 py-2.5 rounded-xl border-2 border-rose-400 bg-rose-50/40 text-slate-900 font-medium text-base focus:outline-none focus:ring-2 focus:ring-rose-500 transition-all";
+
+                if (isSymCorrect && isNameCorrect) {
+                    solvedElements.map.add(activeElement.z);
+                    saveProgress();
+                    renderPeriodicTable();
+                    updateScoreUI();
+
+                    symInput.value = activeElement.s;
+                    nameInput.value = activeElement.n;
+                    symInput.disabled = true;
+                    nameInput.disabled = true;
+
+                    // Actualizar tarjeta central del modal con la familia y datos revelados
+                    const cat = CATEGORIES[activeElement.c];
+                    const box = document.getElementById('modal-element-box');
+                    box.className = `w-36 h-32 rounded-2xl flex flex-col items-center justify-center border-2 shadow-sm transition-colors px-3 text-center ${cat.bg} ${cat.border}`;
+                    document.getElementById('modal-prompt-value').textContent = activeElement.s;
+                    document.getElementById('modal-prompt-sub').textContent = activeElement.n;
+                    const badge = document.getElementById('modal-category-badge');
+                    badge.textContent = cat.label;
+                    badge.className = `px-2.5 py-0.5 rounded-lg text-xs font-semibold ${cat.badge}`;
+
+                    feedback.classList.remove('hidden');
+                    feedback.className = "rounded-xl p-3.5 text-sm font-medium border bg-emerald-50 border-emerald-200 text-emerald-900";
+                    feedback.innerHTML = `
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="font-bold text-emerald-900">¡Ambos correctos!</p>
+                                <p class="text-xs text-emerald-700 mt-0.5">
+                                    <strong>${activeElement.s}</strong> — <strong>${activeElement.n}</strong> (Z = ${activeElement.z})
+                                </p>
+                            </div>
+                        </div>
+                    `;
+
+                    document.getElementById('modal-actions-default').classList.add('hidden');
+                    document.getElementById('modal-actions-next').classList.remove('hidden');
+
+                    setTimeout(() => {
+                        const nextBtn = document.querySelector('#modal-actions-next button');
+                        if (nextBtn) nextBtn.focus();
+                    }, 50);
+                } else {
+                    modalCard.classList.remove('animate-shake');
+                    void modalCard.offsetWidth;
+                    modalCard.classList.add('animate-shake');
+
+                    let errorMsg = "";
+                    if (!isSymCorrect && !isNameCorrect) {
+                        errorMsg = "Ni el símbolo ni el nombre son correctos. Revisa ambos campos.";
+                        symInput.select();
+                        symInput.focus();
+                    } else if (!isSymCorrect) {
+                        errorMsg = "El nombre es correcto, pero el símbolo químico no coincide.";
+                        symInput.select();
+                        symInput.focus();
+                    } else {
+                        errorMsg = "El símbolo químico es correcto, pero el nombre no coincide.";
+                        nameInput.select();
+                        nameInput.focus();
+                    }
+
+                    feedback.classList.remove('hidden');
+                    feedback.className = "rounded-xl p-3.5 text-sm font-medium border bg-rose-50 border-rose-200 text-rose-900";
+                    feedback.innerHTML = `
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="font-bold text-rose-900">Revisa tu respuesta</p>
+                                <p class="text-xs text-rose-700 mt-0.5">${errorMsg}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            // Modos de campo único ('symbol' y 'name')
             const input = document.getElementById('answer-input');
             const userRaw = input.value.trim();
             if (!userRaw) {
@@ -730,20 +1049,11 @@
                 return;
             }
 
-            const feedback = document.getElementById('feedback-box');
-            const modalCard = document.getElementById('quiz-modal-card');
             let isCorrect = false;
 
             if (currentMode === 'symbol') {
-                // Verificar nombre en español (ignorando mayúsculas y tildes)
-                const normalizedUser = normalizeText(userRaw);
-                const validNames = [normalizeText(activeElement.n)];
-                if (activeElement.alt) {
-                    activeElement.alt.forEach(a => validNames.push(normalizeText(a)));
-                }
-                isCorrect = validNames.includes(normalizedUser);
+                isCorrect = checkNameMatch(userRaw, activeElement);
             } else {
-                // Verificar símbolo químico (ignorando mayúsculas/minúsculas para comodidad, mostrando formato IUPAC)
                 isCorrect = userRaw.toLowerCase() === activeElement.s.toLowerCase();
             }
 
@@ -814,11 +1124,26 @@
         function revealAnswer() {
             if (!activeElement) return;
 
-            const input = document.getElementById('answer-input');
             const feedback = document.getElementById('feedback-box');
 
-            input.value = currentMode === 'symbol' ? activeElement.n : activeElement.s;
-            input.disabled = true;
+            if (currentMode === 'map') {
+                const symInput = document.getElementById('dual-symbol-input');
+                const nameInput = document.getElementById('dual-name-input');
+                symInput.value = activeElement.s;
+                nameInput.value = activeElement.n;
+                symInput.disabled = true;
+                nameInput.disabled = true;
+
+                const cat = CATEGORIES[activeElement.c];
+                const box = document.getElementById('modal-element-box');
+                box.className = `w-36 h-32 rounded-2xl flex flex-col items-center justify-center border-2 shadow-sm transition-colors px-3 text-center ${cat.bg} ${cat.border}`;
+                document.getElementById('modal-prompt-value').textContent = activeElement.s;
+                document.getElementById('modal-prompt-sub').textContent = activeElement.n;
+            } else {
+                const input = document.getElementById('answer-input');
+                input.value = currentMode === 'symbol' ? activeElement.n : activeElement.s;
+                input.disabled = true;
+            }
 
             feedback.classList.remove('hidden');
             feedback.className = "rounded-xl p-3.5 text-sm font-medium border bg-amber-50 border-amber-200 text-amber-900";
@@ -836,11 +1161,15 @@
         }
 
         /**
-         * Selecciona un elemento aleatorio (priorizando los que aún no han sido acertados)
+         * Selecciona un elemento aleatorio (acotado a los 60 elementos en modo Mapa Selección)
          */
         function openRandomElement() {
-            const unsolved = ELEMENTS.filter(el => !solvedElements[currentMode].has(el.z));
-            const pool = unsolved.length > 0 ? unsolved : ELEMENTS;
+            const availableElements = currentMode === 'map'
+                ? ELEMENTS.filter(isElementInSelectedMap)
+                : ELEMENTS;
+
+            const unsolved = availableElements.filter(el => !solvedElements[currentMode].has(el.z));
+            const pool = unsolved.length > 0 ? unsolved : availableElements;
             
             // Evitar repetir el mismo elemento si hay más opciones
             let candidates = pool;
